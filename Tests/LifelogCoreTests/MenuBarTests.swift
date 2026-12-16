@@ -219,6 +219,7 @@ final class AppSettingsTests: XCTestCase {
         settings.notify = false
         settings.runOnWake = false
         settings.deferOnBattery = true
+        settings.openWhatsApp = false
         settings.hourlyMinutes = 120
         settings.sourceLanes = [.claude: AppSettings.off]
         settings.backfillSince = "2010-01-01"

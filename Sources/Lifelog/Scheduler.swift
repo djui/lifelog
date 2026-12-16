@@ -89,6 +89,7 @@ final class Scheduler: ObservableObject {
         // A run from Terminal holds the lock: try again at the next tick.
         guard !Self.locked(folder) else { return }
         requested.removeAll { $0.id == lane.id }
+        if settings.openWhatsApp, lane.sources.contains(.whatsapp), !Health.whatsAppRunning() { Self.openWhatsApp() }
         let started = Date()
         attempted[lane.id] = started
         running = lane
@@ -126,6 +127,17 @@ final class Scheduler: ObservableObject {
         if tail?.folder != folder { tail = (folder, RunLogTail(RunLog(root: folder, host: "app"))) }
         tail!.log.update()
         return tail!.log.records
+    }
+
+    /// Opens WhatsApp Desktop hidden and in the background, so it syncs new messages for the next read. This run
+    /// still reads what is on disk; the health check warns as before until WhatsApp is up.
+    static func openWhatsApp() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Health.whatsAppBundleID) else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        configuration.hides = true
+        configuration.addsToRecentItems = false
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration)
     }
 
     static var onBattery: Bool {
