@@ -12,6 +12,9 @@ public struct AppSettings: Equatable {
     public var hourlyMinutes = 60
     public var runOnWake = true
     public var deferOnBattery = false
+    /// Open WhatsApp Desktop, hidden, before a run that reads WhatsApp when it is not running: a closed WhatsApp
+    /// receives no messages, so a disappearing message can expire before any read sees it.
+    public var openWhatsApp = true
     /// Source → lane id (`frequent`, `hourly`) or `off`. Sources not listed use their default lane.
     public var sourceLanes: [ArchiveSource: String] = [:]
     /// Nil uses the CLI default, `~/Downloads`.
@@ -52,7 +55,7 @@ public struct AppSettings: Equatable {
 
     enum Key {
         static let notify = "notify", frequentMinutes = "frequentMinutes", hourlyMinutes = "hourlyMinutes", runOnWake = "runOnWake"
-        static let deferOnBattery = "deferOnBattery", sourceLanes = "sourceLanes", aiInbox = "aiInbox", backfillSince = "backfillSince"
+        static let deferOnBattery = "deferOnBattery", openWhatsApp = "openWhatsApp", sourceLanes = "sourceLanes", aiInbox = "aiInbox", backfillSince = "backfillSince"
         static let rescanDays = "rescanDays", fullSweepDays = "fullSweepDays", viewer = "viewer"
     }
 
@@ -64,6 +67,7 @@ public struct AppSettings: Equatable {
         settings.notify = bool(Key.notify) ?? settings.notify
         settings.runOnWake = bool(Key.runOnWake) ?? settings.runOnWake
         settings.deferOnBattery = bool(Key.deferOnBattery) ?? settings.deferOnBattery
+        settings.openWhatsApp = bool(Key.openWhatsApp) ?? settings.openWhatsApp
         settings.viewer = bool(Key.viewer) ?? settings.viewer
         settings.frequentMinutes = int(Key.frequentMinutes, in: 1...1440) ?? settings.frequentMinutes
         settings.hourlyMinutes = int(Key.hourlyMinutes, in: 1...1440) ?? settings.hourlyMinutes
@@ -82,6 +86,7 @@ public struct AppSettings: Equatable {
         defaults.set(notify, forKey: Key.notify)
         defaults.set(runOnWake, forKey: Key.runOnWake)
         defaults.set(deferOnBattery, forKey: Key.deferOnBattery)
+        defaults.set(openWhatsApp, forKey: Key.openWhatsApp)
         defaults.set(viewer, forKey: Key.viewer)
         defaults.set(frequentMinutes, forKey: Key.frequentMinutes)
         defaults.set(hourlyMinutes, forKey: Key.hourlyMinutes)

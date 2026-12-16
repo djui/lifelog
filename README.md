@@ -274,7 +274,7 @@ You can also double-click `_viewer/index.html`.
 
 The run log records every read, so the archive can tell when capture falls behind:
 
-- WhatsApp is the urgent one. A message on a 24-hour timer is lost for good if no read sees it within 24 hours. `_index.md` and the output of each run warn after 20 hours without a complete WhatsApp read, and again with the possible-loss window once the gap passes 24 hours. They also warn when WhatsApp Desktop (`net.whatsapp.WhatsApp`) is not running.
+- WhatsApp is the urgent one. A message on a 24-hour timer is lost for good if no read sees it within 24 hours. `_index.md` and the output of each run warn after 20 hours without a complete WhatsApp read, and again with the possible-loss window once the gap passes 24 hours. They also warn when WhatsApp Desktop (`net.whatsapp.WhatsApp`) is not running. The menu bar app opens WhatsApp, hidden, before a run that reads it when it is not running (Settings → Sources → Open WhatsApp when it is not running).
 - After three failed or partial reads in a row, a source is flagged.
 - ChatGPT, Claude, Instagram, Messenger and Facebook are flagged after 45 days without a new export.
 

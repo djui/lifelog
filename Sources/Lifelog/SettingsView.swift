@@ -88,6 +88,10 @@ struct SourcesTab: View {
                 }
                 Toggle("Run when the Mac wakes", isOn: $settings.runOnWake)
                 Toggle("Wait for power before hourly runs", isOn: $settings.deferOnBattery)
+                Toggle(isOn: $settings.openWhatsApp) {
+                    Text("Open WhatsApp when it is not running")
+                    Text("Hidden, before a run that reads WhatsApp. A closed WhatsApp receives no messages.")
+                }
             }
             Section("ChatGPT, Claude, Instagram and Facebook exports") {
                 LabeledContent("Inbox folder") {
