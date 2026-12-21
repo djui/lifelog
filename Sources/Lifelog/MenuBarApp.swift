@@ -17,7 +17,17 @@ struct MenuBarApp: App {
                 ForEach(menu.sources, id: \.source) { row in
                     Label("\(row.source.displayName): \(Self.short(row.detail))", systemImage: Self.symbol(row.state))
                 }
-                ForEach(menu.warnings, id: \.self) { Label(Self.short($0), systemImage: "exclamationmark.triangle") }
+                ForEach(menu.warnings, id: \.self) { warning in
+                    if model.scheduler.dismissible[warning] != nil {
+                        Menu {
+                            Button("Dismiss") { model.scheduler.dismiss(warning) }
+                        } label: {
+                            Label(Self.short(warning), systemImage: "exclamationmark.triangle")
+                        }
+                    } else {
+                        Label(Self.short(warning), systemImage: "exclamationmark.triangle")
+                    }
+                }
             }
             if model.folder != nil, !model.started {
                 Button("Start Archiving Here…") { model.startHere() }

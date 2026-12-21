@@ -10,6 +10,8 @@ import IOKit.ps
 @MainActor
 final class Scheduler: ObservableObject {
     static let pausedKey = "pausedUntil"
+    /// Ids of closed WhatsApp capture gaps whose menu warning was dismissed.
+    static let dismissedGapsKey = "dismissedGaps"
 
     @Published private(set) var running: Lane?
     /// The source the running lane reads now, from the child's `--progress` lines.
@@ -21,6 +23,8 @@ final class Scheduler: ObservableObject {
     @Published private(set) var failure: String?
     /// The same warnings as the "Health" section of `_index.md`.
     @Published private(set) var health: [String] = []
+    /// Warnings in `health` that Dismiss can hide: warning → gap id.
+    @Published private(set) var dismissible: [String: String] = [:]
     @Published private(set) var pausedUntil: Date?
     /// Installed launchd archive agents. While there are any, they do the scheduling.
     @Published private(set) var agents: [String] = []
@@ -109,9 +113,11 @@ final class Scheduler: ObservableObject {
     /// `archive --notify` share one record in the archive's cache folder, so each is sent once. A demo archive's clock
     /// is synthetic, so it gets no health check, as in the CLI.
     func checkHealth(_ folder: URL) {
-        guard !records.isEmpty, !records.contains(where: { $0.mode == ReadMode.demo.rawValue }) else { health = []; return }
-        let report = Health.report(records, now: Date(), whatsAppRunning: Health.whatsAppRunning())
+        guard !records.isEmpty, !records.contains(where: { $0.mode == ReadMode.demo.rawValue }) else { health = []; dismissible = [:]; return }
+        let dismissed = Set(defaults.stringArray(forKey: Self.dismissedGapsKey) ?? [])
+        let report = Health.report(records, now: Date(), whatsAppRunning: Health.whatsAppRunning(), dismissed: dismissed)
         health = report.warnings
+        dismissible = report.dismissible
         guard !notifying, !report.notices.isEmpty, AppSettings.load(defaults).notify,
               let cacheRoot = ArchiveIndex.defaultCacheRoot else { return }
         let sent = ArchiveIndex.cacheDirectory(for: Ledger(root: folder, host: "app"), in: cacheRoot).appendingPathComponent(SentNotices.fileName)
@@ -120,6 +126,15 @@ final class Scheduler: ObservableObject {
             await Notifier.send(report.notices, sentFile: sent, now: Date())
             notifying = false
         }
+    }
+
+    /// Hides a closed capture gap's warning from the menu. The gap stays in the run log and in `_index.md`, which
+    /// drops it after `Health.recentGap` as before. One short id per gap, so the list is not pruned.
+    func dismiss(_ warning: String) {
+        guard let id = dismissible[warning] else { return }
+        defaults.set((defaults.stringArray(forKey: Self.dismissedGapsKey) ?? []) + [id], forKey: Self.dismissedGapsKey)
+        health.removeAll { $0 == warning }
+        dismissible[warning] = nil
     }
 
     /// Only lines appended since the last check are read; see `RunLogTail`.
