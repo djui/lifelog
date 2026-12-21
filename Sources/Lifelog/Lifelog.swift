@@ -14,7 +14,7 @@ struct Lifelog {
             print(Config.help)
             return
         }
-        if arguments == ["--version"] { print("lifelog 0.5.2"); return }
+        if arguments == ["--version"] { print("lifelog 0.5.3"); return }
         ExportLog.handler = { message in
             FileHandle.standardError.write(Data(("lifelog: \(message)\n").utf8))
         }
