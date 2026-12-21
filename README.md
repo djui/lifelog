@@ -394,7 +394,7 @@ The archive keeps other people's WhatsApp messages after they expired or were de
 
 ### Archive limitations
 
-- A message that expires or is deleted before any run sees it is unrecoverable. The archive records capture gaps but cannot fill them, so keep the Mac awake and WhatsApp Desktop running.
+- A message that expires or is deleted before any run sees it is unrecoverable. The archive records capture gaps but cannot fill them, so keep the Mac awake and WhatsApp Desktop running. A closed gap shows in the menu for 30 days; its submenu has Dismiss to hide it sooner (`_index.md` keeps it for the 30 days).
 - Images, voice notes, videos and attachments are placeholders only. No media files are copied.
 - Inferred `expired` states can be wrong, for example when a message happens to be deleted at about the age of a timer.
 - WhatsApp's database schema is unofficial and can change with any WhatsApp update. The circuit breaker and two-miss rule exist so that such a change produces `unknown` rather than false deletions.

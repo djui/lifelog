@@ -64,6 +64,23 @@ final class HealthTests: XCTestCase {
         XCTAssertEqual(aged.gaps.count, 1)
     }
 
+    func testDismissedClosedGapLeavesTheWarnings() {
+        let records = [run(at: t0), run(at: t0 + 30 * hour), run(at: t0 + 50 * hour)]
+        let shown = report(records, at: t0 + 55 * hour)
+        XCTAssertEqual(shown.warnings.count, 1)
+        XCTAssertEqual(shown.dismissible, [shown.warnings[0]: JSONLines.timestamp.string(from: t0)])
+        let dismissed = Health.report(records, now: t0 + 55 * hour, whatsAppRunning: true, timeZone: utc, dismissed: [shown.gaps[0].id])
+        XCTAssertEqual(dismissed.warnings, [])
+        XCTAssertEqual(dismissed.dismissible, [:])
+        XCTAssertEqual(dismissed.gaps, shown.gaps, "the gap itself stays on record")
+    }
+
+    func testOpenGapCannotBeDismissed() {
+        let health = Health.report([run(at: t0)], now: t0 + 30 * hour, whatsAppRunning: true, timeZone: utc, dismissed: [JSONLines.timestamp.string(from: t0)])
+        XCTAssertEqual(health.warnings.count, 1)
+        XCTAssertEqual(health.dismissible, [:])
+    }
+
     func testOneNotificationPerGap() {
         // Hourly runs where WhatsApp fails from t0 + 1 h to t0 + 35 h, then recovers.
         var records = [run(at: t0)]

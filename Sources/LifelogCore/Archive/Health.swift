@@ -10,6 +10,9 @@ public struct CaptureGap: Equatable {
     public var closed: Date?
     public var lossFrom: Date
     public var lossUntil: Date
+
+    /// Stable for one gap: the end of the last read before it, as the run log writes it.
+    public var id: String { JSONLines.timestamp.string(from: lastRead) }
 }
 
 /// Something worth a macOS notification. `id` is stable for one gap or problem, so it is sent once.
@@ -27,6 +30,8 @@ public struct HealthReport: Equatable {
     public var notices: [HealthNotice] = []
     /// Every WhatsApp capture gap in the run log, oldest first, the open one last.
     public var gaps: [CaptureGap] = []
+    /// Closed-gap warnings the menu can dismiss: warning → `CaptureGap.id`.
+    public var dismissible: [String: String] = [:]
     public var hoursSinceWhatsApp: Double?
 }
 
@@ -55,7 +60,9 @@ public enum Health {
     }
 
     /// `sources` are the archived sources; nil means every source in the run log. `whatsAppRunning` nil skips that check.
-    public static func report(_ records: [RunRecord], now: Date, sources: Set<ArchiveSource>? = nil, whatsAppRunning: Bool?, timeZone: TimeZone = .current) -> HealthReport {
+    /// `dismissed` holds the ids of closed gaps whose warning was dismissed; they stay in `gaps`.
+    public static func report(_ records: [RunRecord], now: Date, sources: Set<ArchiveSource>? = nil, whatsAppRunning: Bool?, timeZone: TimeZone = .current,
+                              dismissed: Set<String> = []) -> HealthReport {
         var report = HealthReport()
         let watched = sources ?? Set(records.map(\.source))
         let local = DateFormatter()
@@ -88,8 +95,10 @@ public enum Health {
             } else if records.contains(where: { $0.source == .whatsapp }) {
                 report.warnings.append("WhatsApp has not been read completely yet.")
             }
-            for gap in report.gaps where gap.closed.map({ now.timeIntervalSince($0) <= recentGap }) == true {
-                report.warnings.append("WhatsApp capture gap of \(hours(gap.closed!.timeIntervalSince(gap.lastRead))) h ended \(time(gap.closed!)). Disappearing messages (24 h) sent between \(time(gap.lossFrom)) and \(time(gap.lossUntil)) may be lost.")
+            for gap in report.gaps where gap.closed.map({ now.timeIntervalSince($0) <= recentGap }) == true && !dismissed.contains(gap.id) {
+                let text = "WhatsApp capture gap of \(hours(gap.closed!.timeIntervalSince(gap.lastRead))) h ended \(time(gap.closed!)). Disappearing messages (24 h) sent between \(time(gap.lossFrom)) and \(time(gap.lossUntil)) may be lost."
+                report.warnings.append(text)
+                report.dismissible[text] = gap.id
             }
             // A gap that the latest read just closed, for a Mac that slept through it. Same id as the open gap, so it is sent once.
             if let gap = report.gaps.last, let closed = gap.closed, closed == reads.last, now.timeIntervalSince(closed) < timer {
